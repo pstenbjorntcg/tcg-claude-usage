@@ -49,9 +49,9 @@ export function render(container, sessions, keyword = '') {
   }
 
   function renderPromptRows(queries, kw) {
-    if (!queries?.length) return '<tr><td colspan="5" class="drawer-empty">No prompts in this session.</td></tr>';
+    if (!queries?.length) return '<tr><td colspan="6" class="drawer-empty">No prompts in this session.</td></tr>';
     const rows = queries.filter(q => !kw || q.userPrompt?.toLowerCase().includes(kw.toLowerCase()));
-    if (!rows.length) return '<tr><td colspan="5" class="drawer-empty">No prompts match the keyword filter.</td></tr>';
+    if (!rows.length) return '<tr><td colspan="6" class="drawer-empty">No prompts match the keyword filter.</td></tr>';
     return rows.map((q, i) => {
       const preview = escHtml((q.userPrompt || '(no prompt)').slice(0, 120));
       const full = escHtml(q.userPrompt || '');
@@ -67,8 +67,8 @@ export function render(container, sessions, keyword = '') {
               ${needsExpand ? `<span class="sb-prompt-full">${full}</span>
               <span class="sb-prompt-toggle" data-expanded="false">Show more</span>` : ''}
             </div>
-            <div class="sb-tool-pills">${toolPills}</div>
           </td>
+          <td>${toolPills || '<span style="color:var(--text-tertiary);font-size:11px">—</span>'}</td>
           <td class="token-num" style="font-size:12px">${fmt(q.inputTokens)} / ${fmt(q.outputTokens)} / ${fmt(q.cacheReadTokens)}</td>
           <td class="token-num">${fmt(total)}</td>
           <td class="token-num">$${q.cost.toFixed(5)}</td>
@@ -118,6 +118,7 @@ export function render(container, sessions, keyword = '') {
                 <thead><tr>
                   <th style="padding-left:14px">#</th>
                   <th>Prompt</th>
+                  <th>Tools Used</th>
                   <th>In / Out / CacheR</th>
                   <th>Total Tokens</th>
                   <th>Cost</th>
