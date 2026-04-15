@@ -59,7 +59,7 @@ export function render(container, sessions) {
       }
     }
   }
-  const topTools = Object.entries(toolCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
+  const topTools = Object.entries(toolCounts).sort((a,b) => b[1]-a[1]).slice(0,6);
   const maxToolCount = topTools[0]?.[1] || 1;
 
   // Most expensive day
@@ -111,7 +111,7 @@ export function render(container, sessions) {
       <div class="efficiency-card">
         <h4>Top Tools Used</h4>
         <div class="efficiency-bar-chart">
-          ${topTools.slice(0,6).map(([name, count]) => `
+          ${topTools.map(([name, count]) => `
             <div class="eff-bar-row">
               <span class="eff-bar-label" title="${name}">${name}</span>
               <div class="eff-bar-track"><div class="eff-bar-fill" style="width:${Math.round(count/maxToolCount*100)}%"></div></div>
