@@ -1,9 +1,8 @@
 const express = require('express');
 const path = require('path');
-function createServer() {
-  const app = express();
 
-  // Cache parsed data (reparse on demand via refresh endpoint)
+function createServer(config = {}) {
+  const app = express();
   let cachedData = null;
 
   function friendlyError(err) {
@@ -12,6 +11,14 @@ function createServer() {
     if (err.code === 'EPERM' || err.code === 'EACCES') return { error: 'Permission denied reading Claude Code data. Try running with elevated permissions.', code: err.code };
     return { error: msg };
   }
+
+  app.get('/api/config', (req, res) => {
+    res.json({
+      since: config.since || null,
+      until: config.until || null,
+      project: config.project || null,
+    });
+  });
 
   app.get('/api/data', async (req, res) => {
     try {
@@ -34,7 +41,6 @@ function createServer() {
     }
   });
 
-  // Serve static dashboard
   app.use(express.static(path.join(__dirname, 'public')));
 
   return app;
