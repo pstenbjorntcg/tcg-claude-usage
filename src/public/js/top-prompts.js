@@ -7,6 +7,10 @@ function fmt(n) {
   return String(n);
 }
 
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
 export function render(container, filteredSessions) {
   // Collect all prompts across filtered sessions
   const allPrompts = [];
@@ -25,6 +29,14 @@ export function render(container, filteredSessions) {
       }
     };
     for (const q of (s.queries || [])) {
+      if (!q.userPrompt) {
+        // accumulate cost for null-prompt queries under current group
+        promptInput += q.inputTokens;
+        promptOutput += q.outputTokens;
+        promptCache += q.cacheCreationTokens + q.cacheReadTokens;
+        promptCost += q.cost;
+        continue;
+      }
       if (q.userPrompt && q.userPrompt !== currentPrompt) {
         flush();
         currentPrompt = q.userPrompt;
@@ -54,7 +66,7 @@ export function render(container, filteredSessions) {
           <div class="prompt-row">
             <div class="prompt-rank" style="${i < 3 ? `background:${gradients[i]};color:white` : ''}">${i+1}</div>
             <div>
-              <div class="prompt-text">${p.prompt.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+              <div class="prompt-text">${escapeHtml(p.prompt)}</div>
               <div class="prompt-meta">${p.date} · ${p.model?.split('-')[0] ?? 'unknown'}</div>
               <div class="token-bar-wrap" style="margin-top:6px">
                 <div class="token-bar-in" style="width:${p.totalTokens ? Math.round(p.inputTokens/p.totalTokens*100) : 0}%"></div>
