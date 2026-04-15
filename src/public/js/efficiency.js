@@ -24,6 +24,12 @@ function drawSparkline(canvas, points, color) {
   ctx.fillStyle = color.replace(')', ',0.12)').replace('rgb','rgba'); ctx.fill();
 }
 
+function cacheColor(pct) {
+  if (pct >= 50) return 'var(--emerald)';
+  if (pct >= 20) return 'var(--amber)';
+  return 'var(--rose)';
+}
+
 export function render(container, sessions) {
   // Daily aggregates
   const dailyMap = {};
@@ -78,6 +84,17 @@ export function render(container, sessions) {
   }
   const maxHour = Math.max(...hourCounts, 1);
 
+  // Per-project cache hit rates
+  const projectMap = {};
+  for (const s of sessions) {
+    if (!projectMap[s.project]) projectMap[s.project] = { cacheRead: 0, total: 0 };
+    projectMap[s.project].cacheRead += s.cacheReadTokens;
+    projectMap[s.project].total += s.totalTokens;
+  }
+  const projectCacheRows = Object.entries(projectMap)
+    .map(([name, d]) => ({ name, pct: d.total > 0 ? Math.round(d.cacheRead / d.total * 100) : 0 }))
+    .sort((a, b) => b.pct - a.pct);
+
   container.innerHTML = `
     <div style="margin-bottom:16px">
       <div class="section-header">
@@ -126,6 +143,22 @@ export function render(container, sessions) {
         <div class="hour-axis">
           ${Array.from({length:24},(_,i)=>`<div class="hour-tick">${i===0?'12a':i<12?i+'a':i===12?'12p':(i-12)+'p'}</div>`).join('')}
         </div>
+      </div>
+    </div>
+    <div class="efficiency-card" style="grid-column:1/-1;margin-top:8px">
+      <h4>Cache Hit Rate by Project</h4>
+      <div class="efficiency-bar-chart">
+        ${projectCacheRows.length === 0
+          ? '<div class="efficiency-sub">No project data</div>'
+          : projectCacheRows.map(p => `
+            <div class="eff-bar-row">
+              <span class="eff-bar-label" title="${p.name}" style="font-family:var(--mono)">${p.name}</span>
+              <div class="eff-bar-track">
+                <div class="eff-bar-fill" style="width:${p.pct}%;background:${cacheColor(p.pct)}"></div>
+              </div>
+              <span class="eff-bar-count" style="color:${cacheColor(p.pct)}">${p.pct}%</span>
+            </div>
+          `).join('')}
       </div>
     </div>
   `;
