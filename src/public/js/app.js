@@ -5,6 +5,10 @@ import { render as renderCharts } from './charts.js';
 import { render as renderTopPrompts } from './top-prompts.js';
 import { render as renderSessionBrowser } from './session-browser.js';
 import { render as renderEfficiency } from './efficiency.js';
+import { render as renderProjectBreakdown } from './project-breakdown.js';
+import { exportCSV } from './export.js';
+
+let currentFiltered = [];
 
 async function main() {
   const loading = document.getElementById('loading');
@@ -35,14 +39,17 @@ async function main() {
     const topPromptsEl = document.getElementById('top-prompts');
     const efficiencyEl = document.getElementById('efficiency-panel');
     const sessionBrowserEl = document.getElementById('session-browser');
+    const projectBreakdownEl = document.getElementById('project-breakdown');
 
     function renderAll(filters) {
       const filtered = applyFilters(data.sessions, filters);
+      currentFiltered = filtered;
       if (statsEl) renderSummary(statsEl, filtered);
       if (chartsEl) renderCharts(chartsEl, filtered);
       if (topPromptsEl) renderTopPrompts(topPromptsEl, filtered);
       if (efficiencyEl) renderEfficiency(efficiencyEl, filtered);
       if (sessionBrowserEl) renderSessionBrowser(sessionBrowserEl, filtered, filters.keyword);
+      if (projectBreakdownEl) renderProjectBreakdown(projectBreakdownEl, filtered);
     }
 
     const initialFilters = initFilters(filterBarEl, data, config, renderAll);
@@ -52,6 +59,11 @@ async function main() {
     document.getElementById('refresh-btn')?.addEventListener('click', async () => {
       const res = await fetch('/api/refresh');
       if (res.ok) location.reload();
+    });
+
+    // Export CSV button
+    document.getElementById('export-csv-btn')?.addEventListener('click', () => {
+      exportCSV(currentFiltered);
     });
 
   } catch (err) {
