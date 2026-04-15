@@ -21,6 +21,12 @@ function cacheHitPct(s) {
   return s.totalTokens > 0 ? Math.round((s.cacheReadTokens / s.totalTokens) * 100) : 0;
 }
 
+function cacheColor(pct) {
+  if (pct >= 50) return 'var(--emerald)';
+  if (pct >= 20) return 'var(--amber)';
+  return 'var(--rose)';
+}
+
 function escHtml(str) {
   return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -49,9 +55,9 @@ export function render(container, sessions, keyword = '') {
   }
 
   function renderPromptRows(queries, kw) {
-    if (!queries?.length) return '<tr><td colspan="6" class="drawer-empty">No prompts in this session.</td></tr>';
+    if (!queries?.length) return '<tr><td colspan="7" class="drawer-empty">No prompts in this session.</td></tr>';
     const rows = queries.filter(q => !kw || q.userPrompt?.toLowerCase().includes(kw.toLowerCase()));
-    if (!rows.length) return '<tr><td colspan="6" class="drawer-empty">No prompts match the keyword filter.</td></tr>';
+    if (!rows.length) return '<tr><td colspan="7" class="drawer-empty">No prompts match the keyword filter.</td></tr>';
     return rows.map((q, i) => {
       const preview = escHtml((q.userPrompt || '(no prompt)').slice(0, 120));
       const full = escHtml(q.userPrompt || '');
@@ -72,6 +78,7 @@ export function render(container, sessions, keyword = '') {
           <td class="token-num" style="font-size:12px">${fmt(q.inputTokens)} / ${fmt(q.outputTokens)} / ${fmt(q.cacheReadTokens)}</td>
           <td class="token-num">${fmt(total)}</td>
           <td class="token-num">$${q.cost.toFixed(5)}</td>
+          <td class="token-num" style="color:${cacheColor(total > 0 ? Math.round(q.cacheReadTokens / total * 100) : 0)};font-weight:700">${total > 0 ? Math.round(q.cacheReadTokens / total * 100) : 0}%</td>
         </tr>
       `;
     }).join('');
@@ -109,7 +116,7 @@ export function render(container, sessions, keyword = '') {
           <td class="token-num">${s.queryCount}</td>
           <td class="token-num">${fmt(s.totalTokens)}</td>
           <td class="token-num">$${s.cost.toFixed(4)}</td>
-          <td class="token-num">${cacheHitPct(s)}%</td>
+          <td class="token-num" style="color:${cacheColor(cacheHitPct(s))};font-weight:700">${cacheHitPct(s)}%</td>
         </tr>
         <tr class="sb-expand-row${isOpen ? ' open' : ''}" data-expand-id="${escHtml(s.sessionId)}">
           <td colspan="8">
@@ -122,6 +129,7 @@ export function render(container, sessions, keyword = '') {
                   <th>In / Out / CacheR</th>
                   <th>Total Tokens</th>
                   <th>Cost</th>
+                  <th>Cache Hit %</th>
                 </tr></thead>
                 <tbody>${renderPromptRows(s.queries, keyword)}</tbody>
               </table>
