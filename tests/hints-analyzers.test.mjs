@@ -77,3 +77,46 @@ test('analyzeVerbosePrompts returns hint when top prompt is 3x+ median', () => {
   assert.ok(hint.after.text.includes('Part 2'));
   assert.ok(hint.impact > 0);
 });
+
+// ---- analyzeToolMisuse ----
+test('analyzeToolMisuse returns null when fewer than 20 Bash calls', () => {
+  const qs = Array.from({ length: 10 }, () => makeQuery({ tools: ['Bash'] }));
+  const sessions = [makeSession({ queries: qs })];
+  assert.equal(analyzeToolMisuse(sessions), null);
+});
+
+test('analyzeToolMisuse returns null when Bash:dedicated ratio < 3', () => {
+  const qs = [
+    ...Array.from({ length: 20 }, () => makeQuery({ tools: ['Bash'] })),
+    ...Array.from({ length: 15 }, () => makeQuery({ tools: ['Read'] })),
+  ];
+  const sessions = [makeSession({ queries: qs })];
+  assert.equal(analyzeToolMisuse(sessions), null);
+});
+
+test('analyzeToolMisuse returns hint when 20+ Bash calls and ratio >= 3', () => {
+  const qs = [
+    ...Array.from({ length: 30 }, () => makeQuery({ tools: ['Bash'], userPrompt: 'cat src/file.js', cost: 0.02 })),
+    ...Array.from({ length: 5 }, () => makeQuery({ tools: ['Read'] })),
+  ];
+  const sessions = [makeSession({ queries: qs })];
+  const hint = analyzeToolMisuse(sessions);
+  assert.notEqual(hint, null);
+  assert.ok(hint.title.includes('Bash'));
+  assert.ok(hint.impact > 0);
+});
+
+test('analyzeToolMisuse rewrites cat to Read in after example', () => {
+  const qs = [
+    ...Array.from({ length: 25 }, (_, i) => makeQuery({
+      tools: ['Bash'],
+      userPrompt: i === 0 ? 'cat src/utils.js' : 'cat file.js',
+      cost: 0.03,
+    })),
+    ...Array.from({ length: 2 }, () => makeQuery({ tools: ['Read'] })),
+  ];
+  const sessions = [makeSession({ queries: qs })];
+  const hint = analyzeToolMisuse(sessions);
+  assert.notEqual(hint, null);
+  assert.ok(hint.after.text.includes('Read'));
+});

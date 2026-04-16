@@ -82,7 +82,56 @@ export function analyzeVerbosePrompts(sessions) {
     },
   };
 }
-export function analyzeToolMisuse(_sessions) { return null; }
+export function analyzeToolMisuse(sessions) {
+  const dedicated = new Set(['Read', 'Grep', 'Edit', 'Write', 'Glob']);
+  let bashCount = 0, dedicatedCount = 0;
+  let bestBashQuery = null, bestBashCost = 0;
+
+  for (const s of sessions) {
+    for (const q of (s.queries || [])) {
+      const tools = q.tools || [];
+      const hasBash = tools.includes('Bash');
+      const hasDedicated = tools.some(t => dedicated.has(t));
+      if (hasBash) bashCount++;
+      if (hasDedicated) dedicatedCount++;
+
+      if (hasBash && !hasDedicated && q.cost > bestBashCost && q.userPrompt) {
+        const lower = q.userPrompt.toLowerCase();
+        if (lower.includes('cat ') || lower.includes('grep ') || lower.includes('find ') || lower.includes('ls ')) {
+          bestBashCost = q.cost;
+          bestBashQuery = q;
+        }
+      }
+    }
+  }
+
+  if (bashCount < 20) return null;
+  const ratio = dedicatedCount > 0 ? bashCount / dedicatedCount : bashCount;
+  if (ratio < 3) return null;
+
+  const bashPct = Math.round((bashCount / (bashCount + dedicatedCount)) * 100);
+  const impact = bestBashCost * bashCount * 0.3;
+
+  const beforeText = bestBashQuery?.userPrompt?.substring(0, 300)
+    || 'cat src/utils.js\ngrep -r "fetchUser" src/';
+
+  const afterText = beforeText
+    .replace(/cat\s+([\w./\-]+)/g, 'Read $1')
+    .replace(/grep\s+-[a-zA-Z]*\s+"([^"]+)"\s+([\w./\-]+)/g, 'Grep for "$1" in $2')
+    .replace(/grep\s+"([^"]+)"/g, 'Grep for "$1"')
+    .replace(/find\s+\.\s+-name\s+"([^"]+)"/g, 'Glob $1')
+    .replace(/ls\s+([\w./\-]+)/g, 'Glob $1/**');
+
+  return {
+    title: 'Heavy Bash Tool Usage',
+    impact,
+    impactLabel: `${bashPct}% of tool calls use Bash`,
+    impactLevel: bashPct > 80 ? 'high' : bashPct > 60 ? 'medium' : 'low',
+    explanation: `${bashPct}% of your file operations use Bash. Dedicated tools (Read, Grep, Edit) return only what Claude needs — Bash can dump entire file trees into context, burning input tokens.`,
+    before: { label: 'Bash for file operations', text: beforeText },
+    after: { label: 'Dedicated tools — targeted output only', text: afterText },
+  };
+}
 export function analyzeCostAcceleration(_sessions) { return null; }
 export function analyzeShortSessions(_sessions) { return null; }
 export function rankHints(candidates, maxHints = 5) {
