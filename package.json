@@ -7,7 +7,8 @@
     "tcg-claude-usage": "src/index.js"
   },
   "scripts": {
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "test": "node --test tests/hints-analyzers.test.mjs"
   },
   "keywords": ["claude", "claude-code", "tokens", "usage", "analytics", "dashboard", "canton-group"],
   "author": "The Canton Group",
