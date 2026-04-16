@@ -132,7 +132,62 @@ export function analyzeToolMisuse(sessions) {
     after: { label: 'Dedicated tools — targeted output only', text: afterText },
   };
 }
-export function analyzeCostAcceleration(_sessions) { return null; }
+export function analyzeCostAcceleration(sessions) {
+  const dailyCost = {};
+  for (const s of sessions) {
+    if (!s.date || s.date === 'unknown') continue;
+    dailyCost[s.date] = (dailyCost[s.date] || 0) + s.cost;
+  }
+
+  const sortedDays = Object.entries(dailyCost).sort((a, b) => a[0].localeCompare(b[0]));
+  if (sortedDays.length < 14) return null;
+
+  const recent = sortedDays.slice(-7);
+  const prior = sortedDays.slice(-14, -7);
+  const recentAvg = recent.reduce((a, [, c]) => a + c, 0) / 7;
+  const priorAvg = prior.reduce((a, [, c]) => a + c, 0) / 7;
+
+  if (priorAvg === 0) return null;
+  const increase = (recentAvg - priorAvg) / priorAvg;
+  if (increase < 0.40) return null;
+
+  const worstDay = recent.reduce((best, [date, cost]) => cost > (best?.cost || 0) ? { date, cost } : best, null);
+  let worstPrompt = null, worstPromptCost = 0;
+  for (const s of sessions) {
+    if (s.date !== worstDay?.date) continue;
+    for (const q of (s.queries || [])) {
+      if (q.cost > worstPromptCost && q.userPrompt) {
+        worstPromptCost = q.cost;
+        worstPrompt = q.userPrompt;
+      }
+    }
+  }
+
+  const pct = Math.round(increase * 100);
+  const impact = (recentAvg - priorAvg) * 7;
+
+  const fillerPatterns = [
+    /^can you please\s*/i, /^could you please\s*/i,
+    /^i was wondering if you could\s*/i, /^i'd like you to\s*/i,
+    /^please\s+/i, /^hey[,!]?\s*/i,
+  ];
+
+  const beforeText = worstPrompt?.substring(0, 300) || 'Can you please help me with this task?';
+  let afterText = beforeText;
+  for (const p of fillerPatterns) afterText = afterText.replace(p, '');
+  afterText = afterText.replace(/\s+/g, ' ').trim();
+  afterText = afterText.charAt(0).toUpperCase() + afterText.slice(1);
+
+  return {
+    title: 'Spending Is Accelerating',
+    impact,
+    impactLabel: `+${pct}% vs. prior week (~$${impact.toFixed(2)} extra)`,
+    impactLevel: pct > 80 ? 'high' : pct > 40 ? 'medium' : 'low',
+    explanation: `Your daily spend is up ${pct}% vs. the prior week. Your most expensive recent prompts may contain conversational filler that adds input tokens without improving answers.`,
+    before: { label: `Most expensive prompt (${worstDay?.date || 'recent'})`, text: beforeText },
+    after: { label: 'Direct ask — filler removed', text: afterText || beforeText },
+  };
+}
 export function analyzeShortSessions(_sessions) { return null; }
 export function rankHints(candidates, maxHints = 5) {
   return candidates.filter(Boolean).sort((a, b) => b.impact - a.impact).slice(0, maxHints);

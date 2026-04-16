@@ -120,3 +120,49 @@ test('analyzeToolMisuse rewrites cat to Read in after example', () => {
   assert.notEqual(hint, null);
   assert.ok(hint.after.text.includes('Read'));
 });
+
+// ---- analyzeCostAcceleration ----
+function makeDaySessions(dateStr, dailyCost) {
+  return makeSession({ date: dateStr, cost: dailyCost, queries: [makeQuery({ userPrompt: `prompt on ${dateStr}`, cost: dailyCost })] });
+}
+
+test('analyzeCostAcceleration returns null when fewer than 14 days', () => {
+  const sessions = Array.from({ length: 10 }, (_, i) =>
+    makeDaySessions(`2026-04-${String(i + 1).padStart(2, '0')}`, 0.50)
+  );
+  assert.equal(analyzeCostAcceleration(sessions), null);
+});
+
+test('analyzeCostAcceleration returns null when increase < 40%', () => {
+  const sessions = [
+    ...Array.from({ length: 7 }, (_, i) => makeDaySessions(`2026-03-${String(i + 20).padStart(2, '0')}`, 1.00)),
+    ...Array.from({ length: 7 }, (_, i) => makeDaySessions(`2026-04-${String(i + 1).padStart(2, '0')}`, 1.20)),
+  ];
+  assert.equal(analyzeCostAcceleration(sessions), null);
+});
+
+test('analyzeCostAcceleration returns hint when increase >= 40%', () => {
+  const sessions = [
+    ...Array.from({ length: 7 }, (_, i) => makeDaySessions(`2026-03-${String(i + 20).padStart(2, '0')}`, 1.00)),
+    ...Array.from({ length: 7 }, (_, i) => makeDaySessions(`2026-04-${String(i + 1).padStart(2, '0')}`, 1.80)),
+  ];
+  const hint = analyzeCostAcceleration(sessions);
+  assert.notEqual(hint, null);
+  assert.ok(hint.title.includes('Accelerat'));
+  assert.ok(hint.impact > 0);
+  assert.ok(hint.after.text.length > 0);
+});
+
+test('analyzeCostAcceleration strips filler from before prompt for after example', () => {
+  const sessions = [
+    ...Array.from({ length: 7 }, (_, i) => makeDaySessions(`2026-03-${String(i + 20).padStart(2, '0')}`, 1.00)),
+    ...Array.from({ length: 6 }, (_, i) => makeDaySessions(`2026-04-${String(i + 1).padStart(2, '0')}`, 1.50)),
+    makeSession({
+      date: '2026-04-07', cost: 5.00,
+      queries: [makeQuery({ userPrompt: 'Can you please explain how auth works?', cost: 5.00 })],
+    }),
+  ];
+  const hint = analyzeCostAcceleration(sessions);
+  assert.notEqual(hint, null);
+  assert.ok(!hint.after.text.toLowerCase().startsWith('can you please'));
+});
