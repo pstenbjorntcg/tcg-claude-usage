@@ -766,6 +766,57 @@
   .hour-axis { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; margin-top: 2px; }
   .hour-tick { font-size: 8px; color: var(--text-tertiary); text-align: center; font-weight: 500; }
 
+  /* ---- HINTS ---- */
+  .hint-card {
+    background: var(--white); border-radius: var(--radius);
+    border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+    margin-bottom: 12px; overflow: hidden; position: relative;
+  }
+  .hint-accent {
+    position: absolute; top: 0; left: 0; bottom: 0; width: 4px;
+  }
+  .hint-body { padding: 20px 20px 20px 28px; }
+  .hint-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .hint-title { font-size: 15px; font-weight: 700; }
+  .hint-badge {
+    font-size: 11px; font-weight: 700; padding: 3px 10px;
+    border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+  }
+  .hint-badge.high { background: rgba(244,63,94,0.1); color: var(--rose); }
+  .hint-badge.medium { background: rgba(245,158,11,0.1); color: var(--amber); }
+  .hint-badge.low { background: rgba(99,102,241,0.1); color: var(--indigo); }
+  .hint-explanation {
+    font-size: 13px; color: var(--text-secondary); line-height: 1.65; margin-bottom: 14px;
+  }
+  .hint-ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 768px) { .hint-ba { grid-template-columns: 1fr; } }
+  .hint-ba-block { border-radius: 10px; padding: 12px 14px; }
+  .hint-ba-block.before {
+    background: rgba(244,63,94,0.06); border: 1px solid rgba(244,63,94,0.12);
+  }
+  .hint-ba-block.after {
+    background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.12);
+  }
+  .hint-ba-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; margin-bottom: 8px;
+  }
+  .hint-ba-block.before .hint-ba-label { color: var(--rose); }
+  .hint-ba-block.after .hint-ba-label { color: var(--emerald); }
+  .hint-ba-text {
+    font-family: var(--mono); font-size: 12px; line-height: 1.6;
+    color: var(--text-secondary); white-space: pre-wrap; word-break: break-word;
+  }
+  .hint-empty {
+    background: var(--white); border-radius: var(--radius);
+    border: 1px solid rgba(16,185,129,0.2); padding: 24px; text-align: center;
+    color: var(--text-secondary); font-size: 14px; font-weight: 500;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+
   /* ---- SESSION BROWSER ---- */
   .session-browser { margin-bottom: 32px; }
   .session-browser-card {
@@ -973,6 +1024,8 @@
 
   <!-- Efficiency Panel -->
   <div id="efficiency-panel" class="animate"></div>
+
+  <div id="hints-panel" class="animate"></div>
 
   <!-- Session Browser -->
   <div id="session-browser" class="session-browser animate"></div>
