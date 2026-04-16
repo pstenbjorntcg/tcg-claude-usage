@@ -6,6 +6,7 @@ import { render as renderTopPrompts } from './top-prompts.js';
 import { render as renderSessionBrowser } from './session-browser.js';
 import { render as renderEfficiency } from './efficiency.js';
 import { render as renderProjectBreakdown } from './project-breakdown.js';
+import { render as renderHints } from './hints.js';
 import { exportCSV } from './export.js';
 
 let currentFiltered = [];
@@ -40,6 +41,7 @@ async function main() {
     const efficiencyEl = document.getElementById('efficiency-panel');
     const sessionBrowserEl = document.getElementById('session-browser');
     const projectBreakdownEl = document.getElementById('project-breakdown');
+    const hintsEl = document.getElementById('hints-panel');
 
     function renderAll(filters) {
       const filtered = applyFilters(data.sessions, filters);
@@ -48,6 +50,7 @@ async function main() {
       if (chartsEl) renderCharts(chartsEl, filtered);
       if (topPromptsEl) renderTopPrompts(topPromptsEl, filtered);
       if (efficiencyEl) renderEfficiency(efficiencyEl, filtered);
+      if (hintsEl) renderHints(hintsEl, filtered);
       if (sessionBrowserEl) renderSessionBrowser(sessionBrowserEl, filtered, filters.keyword);
       if (projectBreakdownEl) renderProjectBreakdown(projectBreakdownEl, filtered);
     }
