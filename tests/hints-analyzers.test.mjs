@@ -50,3 +50,30 @@ test('analyzeCache uses single-query session prompt for before example', () => {
   assert.notEqual(hint, null);
   assert.ok(hint.before.text.includes(prompt.substring(0, 30)));
 });
+
+// ---- analyzeVerbosePrompts ----
+test('analyzeVerbosePrompts returns null when fewer than 3 prompts', () => {
+  const sessions = [makeSession({ queries: [makeQuery({ inputTokens: 5000 }), makeQuery({ inputTokens: 100 })] })];
+  assert.equal(analyzeVerbosePrompts(sessions), null);
+});
+
+test('analyzeVerbosePrompts returns null when top prompt is less than 3x median', () => {
+  const qs = [500, 600, 700, 800, 1000].map(t => makeQuery({ inputTokens: t, cost: t * 0.00001 }));
+  const sessions = [makeSession({ queries: qs })];
+  assert.equal(analyzeVerbosePrompts(sessions), null);
+});
+
+test('analyzeVerbosePrompts returns hint when top prompt is 3x+ median', () => {
+  const qs = [
+    makeQuery({ userPrompt: 'short', inputTokens: 200, cost: 0.01 }),
+    makeQuery({ userPrompt: 'medium length prompt here', inputTokens: 300, cost: 0.02 }),
+    makeQuery({ userPrompt: 'This is a very long and verbose prompt. It goes on and on. First we need to understand the context. Then we ask the question. The answer should cover all these points.', inputTokens: 3000, cost: 0.50 }),
+  ];
+  const sessions = [makeSession({ queries: qs })];
+  const hint = analyzeVerbosePrompts(sessions);
+  assert.notEqual(hint, null);
+  assert.ok(hint.title.includes('Verbose'));
+  assert.ok(hint.after.text.includes('Part 1'));
+  assert.ok(hint.after.text.includes('Part 2'));
+  assert.ok(hint.impact > 0);
+});

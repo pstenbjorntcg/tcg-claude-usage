@@ -39,7 +39,49 @@ export function analyzeCache(sessions) {
   };
 }
 
-export function analyzeVerbosePrompts(_sessions) { return null; }
+export function analyzeVerbosePrompts(sessions) {
+  const prompts = [];
+  for (const s of sessions) {
+    for (const q of (s.queries || [])) {
+      if (q.userPrompt && q.inputTokens > 0) {
+        prompts.push({ text: q.userPrompt, inputTokens: q.inputTokens, cost: q.cost });
+      }
+    }
+  }
+  if (prompts.length < 3) return null;
+
+  prompts.sort((a, b) => b.inputTokens - a.inputTokens);
+  const top = prompts[0];
+  const median = prompts[Math.floor(prompts.length / 2)];
+  if (top.inputTokens < median.inputTokens * 3) return null;
+
+  const multiplier = Math.round(top.inputTokens / median.inputTokens);
+  const impact = top.cost - median.cost;
+
+  const midPoint = Math.floor(top.text.length / 2);
+  const remainder = top.text.slice(midPoint);
+  const boundaryMatch = remainder.match(/\.\s+|\n/);
+  const splitIdx = boundaryMatch
+    ? midPoint + boundaryMatch.index + boundaryMatch[0].length
+    : (top.text.lastIndexOf(' ', midPoint + 100) || midPoint);
+
+  const part1 = top.text.slice(0, splitIdx).trim().substring(0, 300);
+  const part2 = top.text.slice(splitIdx).trim().substring(0, 300);
+  const beforeText = top.text.substring(0, 300) + (top.text.length > 300 ? '…' : '');
+
+  return {
+    title: 'Verbose Prompt Detected',
+    impact,
+    impactLabel: `${multiplier}× your median prompt cost`,
+    impactLevel: multiplier >= 5 ? 'high' : multiplier >= 3 ? 'medium' : 'low',
+    explanation: `Your most expensive prompt used ${top.inputTokens.toLocaleString()} input tokens — ${multiplier}× your median. Breaking complex requests into smaller focused questions lets Claude answer more efficiently.`,
+    before: { label: 'One large prompt', text: beforeText },
+    after: {
+      label: 'Split into two focused asks',
+      text: `Part 1 (context): ${part1}${part1.length >= 300 ? '…' : ''}\n\nPart 2 (the ask): ${part2}${part2.length >= 300 ? '…' : ''}`,
+    },
+  };
+}
 export function analyzeToolMisuse(_sessions) { return null; }
 export function analyzeCostAcceleration(_sessions) { return null; }
 export function analyzeShortSessions(_sessions) { return null; }
