@@ -166,3 +166,31 @@ test('analyzeCostAcceleration strips filler from before prompt for after example
   assert.notEqual(hint, null);
   assert.ok(!hint.after.text.toLowerCase().startsWith('can you please'));
 });
+
+// ---- analyzeShortSessions ----
+test('analyzeShortSessions returns null when fewer than 10 sessions', () => {
+  const sessions = Array.from({ length: 5 }, () =>
+    makeSession({ queries: [makeQuery()] })
+  );
+  assert.equal(analyzeShortSessions(sessions), null);
+});
+
+test('analyzeShortSessions returns null when fewer than 60% are short', () => {
+  const sessions = [
+    ...Array.from({ length: 4 }, () => makeSession({ queries: [makeQuery()] })),
+    ...Array.from({ length: 6 }, () => makeSession({ queries: [makeQuery(), makeQuery(), makeQuery(), makeQuery()] })),
+  ];
+  assert.equal(analyzeShortSessions(sessions), null);
+});
+
+test('analyzeShortSessions returns hint when 60%+ sessions have 1-2 queries', () => {
+  const sessions = [
+    ...Array.from({ length: 8 }, () => makeSession({ queries: [makeQuery({ cost: 0.10 })], cost: 0.10 })),
+    ...Array.from({ length: 2 }, () => makeSession({ queries: [makeQuery(), makeQuery(), makeQuery()], cost: 0.30 })),
+  ];
+  const hint = analyzeShortSessions(sessions);
+  assert.notEqual(hint, null);
+  assert.ok(hint.title.includes('Short'));
+  assert.ok(hint.after.text.includes('CLAUDE.md'));
+  assert.ok(hint.impact > 0);
+});

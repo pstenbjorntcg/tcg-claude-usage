@@ -188,7 +188,40 @@ export function analyzeCostAcceleration(sessions) {
     after: { label: 'Direct ask — filler removed', text: afterText || beforeText },
   };
 }
-export function analyzeShortSessions(_sessions) { return null; }
+export function analyzeShortSessions(sessions) {
+  if (sessions.length < 10) return null;
+
+  const withPrompts = sessions.filter(s => (s.queries || []).some(q => q.userPrompt));
+  const short = withPrompts.filter(s => (s.queries || []).filter(q => q.userPrompt).length <= 2);
+
+  if (withPrompts.length === 0) return null;
+  const ratio = short.length / withPrompts.length;
+  if (ratio < 0.60) return null;
+
+  const avgCost = sessions.reduce((a, s) => a + s.cost, 0) / sessions.length;
+  const impact = short.length * avgCost * 0.40;
+  const pct = Math.round(ratio * 100);
+
+  const singleQuery = short.find(s => (s.queries || []).filter(q => q.userPrompt).length === 1);
+  const beforePrompt = singleQuery?.queries?.find(q => q.userPrompt)?.userPrompt
+    || 'Can you help me understand how the authentication flow works in this project?';
+
+  return {
+    title: 'Too Many Short Sessions',
+    impact,
+    impactLabel: `${pct}% of sessions have ≤2 messages`,
+    impactLevel: pct > 80 ? 'high' : pct > 60 ? 'medium' : 'low',
+    explanation: `${pct}% of your sessions have only 1–2 messages. Short sessions never warm the cache. A CLAUDE.md file lets Claude start each session with your project context already loaded — reducing re-explanation tokens.`,
+    before: {
+      label: 'Standalone 1-message session (no prior context)',
+      text: beforePrompt.substring(0, 300),
+    },
+    after: {
+      label: 'With CLAUDE.md — context pre-loaded, question stays focused',
+      text: `[CLAUDE.md provides: project overview, tech stack, conventions]\n\n${beforePrompt.substring(0, 200)}`,
+    },
+  };
+}
 export function rankHints(candidates, maxHints = 5) {
   return candidates.filter(Boolean).sort((a, b) => b.impact - a.impact).slice(0, maxHints);
 }
