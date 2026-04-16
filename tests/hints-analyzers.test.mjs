@@ -194,3 +194,29 @@ test('analyzeShortSessions returns hint when 60%+ sessions have 1-2 queries', ()
   assert.ok(hint.after.text.includes('CLAUDE.md'));
   assert.ok(hint.impact > 0);
 });
+
+// ---- rankHints ----
+test('rankHints filters out nulls', () => {
+  const result = rankHints([null, null, { title: 'A', impact: 1.0, impactLabel: '', impactLevel: 'low', explanation: '', before: { label: '', text: '' }, after: { label: '', text: '' } }]);
+  assert.equal(result.length, 1);
+});
+
+test('rankHints returns at most 5 hints', () => {
+  const hint = (impact) => ({ title: 'X', impact, impactLabel: '', impactLevel: 'low', explanation: '', before: { label: '', text: '' }, after: { label: '', text: '' } });
+  const result = rankHints([hint(1), hint(2), hint(3), hint(4), hint(5), hint(6)]);
+  assert.equal(result.length, 5);
+});
+
+test('rankHints sorts by impact descending', () => {
+  const hint = (impact) => ({ title: `H${impact}`, impact, impactLabel: '', impactLevel: 'low', explanation: '', before: { label: '', text: '' }, after: { label: '', text: '' } });
+  const result = rankHints([hint(0.5), hint(2.0), hint(1.0)]);
+  assert.equal(result[0].title, 'H2');
+  assert.equal(result[1].title, 'H1');
+  assert.equal(result[2].title, 'H0.5');
+});
+
+test('rankHints respects custom maxHints', () => {
+  const hint = (impact) => ({ title: 'X', impact, impactLabel: '', impactLevel: 'low', explanation: '', before: { label: '', text: '' }, after: { label: '', text: '' } });
+  const result = rankHints([hint(1), hint(2), hint(3)], 2);
+  assert.equal(result.length, 2);
+});
